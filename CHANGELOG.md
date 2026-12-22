@@ -2,6 +2,26 @@
 
 All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Added
+
+- `datepicker_range_field` and `rails_datepicker_range_field`: one input submitting a start and an end date, with a live preview, two months side by side, and `presets`. Simple Form inputs accept `range_end`.
+- `time: true` for datetime attributes, with 24-hour, 12-hour, and Ethiopian clocks (`time_format`, `time_step`, `default_time`, and `config.time_format`).
+- `multiple: true` for selecting several dates, submitted as an array.
+- Month and year grids for faster navigation.
+
+### Changed
+
+- Refreshed popup design. The month and year dropdowns are now header buttons that open the grids, and the navigation arrows are icons.
+- The `monthSelect`, `yearSelect`, and `weekdays` Stimulus targets were removed. Re-run `bin/rails generate rails_datepicker:install` to update the copied controller, calendar module, and stylesheet together.
+- Leaving the input without editing it no longer fires `input` and `change` events.
+
+### Fixed
+
+- Switching calendars keeps a visible selected date in view.
+- Calendar icon strokes use valid SVG attributes.
+
 ## 0.2.3 - 2026-11-01
 
 ### Changed

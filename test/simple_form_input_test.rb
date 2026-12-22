@@ -17,4 +17,15 @@ class SimpleFormInputTest < ActionView::TestCase
     assert_includes html, 'name="student[birth_date]"'
     assert_includes html, 'value="2016-01-01"'
   end
+
+  test "Simple Form input renders a range when given its end attribute" do
+    student = Student.new(starts_on: Date.new(2023, 9, 14), ends_on: Date.new(2023, 9, 20))
+    html = simple_form_for(student, url: "/") do |form|
+      form.input :starts_on, as: :rails_datepicker, range_end: :ends_on, presets: [:today]
+    end
+
+    assert_includes html, 'name="student[starts_on]"'
+    assert_includes html, 'name="student[ends_on]"'
+    assert_includes html, 'data-preset="today"'
+  end
 end

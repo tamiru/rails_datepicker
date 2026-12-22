@@ -92,6 +92,33 @@ module RailsDatepicker
       numerals ? to_ethiopic_numerals(formatted) : formatted
     end
 
+    # Day periods of the Ethiopian 12-hour clock, in order from midnight.
+    DAY_PERIODS = {
+      en: %w[night morning afternoon evening],
+      am: %w[ሌሊት ጠዋት ከሰዓት ማታ]
+    }.freeze
+
+    # Formats a 24-hour "HH:MM" value; mirrors formatTime in calendar.js.
+    def format_time(value, format = :h24, locale: :en)
+      match = /\A([01]\d|2[0-3]):([0-5]\d)\z/.match(value.to_s)
+      raise InvalidDate, "time must use HH:MM" unless match
+
+      hour = match[1].to_i
+      case format.to_sym
+      when :ethiopian
+        "#{twelve_hour(hour + 6)}:#{match[2]} #{DAY_PERIODS.fetch(locale.to_sym)[hour / 6]}"
+      when :h12
+        "#{twelve_hour(hour)}:#{match[2]} #{hour < 12 ? 'AM' : 'PM'}"
+      else
+        value.to_s
+      end
+    end
+
+    def twelve_hour(hour)
+      (hour % 12).zero? ? 12 : hour % 12
+    end
+    private_class_method :twelve_hour
+
     def to_ethiopic_numerals(value)
       value.to_s.gsub(/\d+/) { |digits| encode_ethiopic_integer(digits.to_i) }
     end

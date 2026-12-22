@@ -5,7 +5,8 @@ import {
   ethiopianMonthLength, ethiopianNewYear, ethiopianToGregorian, formatDate,
   gregorianLeapYear, gregorianToEthiopian, longDateLabel, monthYearLabel,
   nextAvailableDate, normalizeEthiopicNumerals, parseFormatted, parseIso, toIso,
-  yearRange
+  yearRange,
+  formatTime, listSeparator, parseTime, presetRange, splitDateTime, splitRange
 } from "../../app/javascript/rails-datepicker/calendar.js"
 
 test("converts Ethiopian New Year boundaries", () => {
@@ -76,4 +77,45 @@ test("keeps year ranges anchored and clamped to min/max", () => {
   assert.deepEqual(yearRange({ anchors: [2018, 2016], before: 10, after: 5 }), { first: 2006, last: 2023 })
   assert.deepEqual(yearRange({ anchors: [2018], before: 100, after: 20, minYear: 2012, maxYear: 2023 }), { first: 2012, last: 2023 })
   assert.deepEqual(yearRange({ anchors: [3], before: 10, after: 0 }), { first: 1, last: 3 })
+})
+
+test("formats and parses 24-hour, 12-hour, and Ethiopian clocks", () => {
+  assert.equal(formatTime("19:05"), "19:05")
+  assert.equal(formatTime("00:00", "h12"), "12:00 AM")
+  assert.equal(formatTime("07:00", "ethiopian"), "1:00 morning")
+  assert.equal(formatTime("00:30", "ethiopian", "am"), "6:30 ሌሊት")
+  for (const format of ["h24", "h12", "ethiopian"]) {
+    for (const locale of ["en", "am"]) {
+      for (let hour = 0; hour < 24; hour += 1) {
+        const value = `${String(hour).padStart(2, "0")}:45`
+        assert.equal(parseTime(formatTime(value, format, locale), format), value)
+      }
+    }
+  }
+  assert.equal(parseTime("2:30pm", "h12"), "14:30")
+  for (const [value, format] of [["24:00", "h24"], ["2:75 PM", "h12"], ["2:30", "h12"], ["13:00 PM", "h12"], ["1:00 dawn", "ethiopian"]]) {
+    assert.throws(() => parseTime(value, format), `${value} ${format}`)
+  }
+})
+
+test("splits date times and ranges", () => {
+  assert.deepEqual(splitDateTime("2016-01-01 2:30 PM"), { date: "2016-01-01", time: "2:30 PM" })
+  assert.deepEqual(splitDateTime("2016-01-01"), { date: "2016-01-01", time: "" })
+  assert.deepEqual(splitRange("2016-01-01 – 2016-01-05"), ["2016-01-01", "2016-01-05"])
+  assert.deepEqual(splitRange("2016-01-01 - 2016-01-05"), ["2016-01-01", "2016-01-05"])
+  assert.deepEqual(splitRange("2016-01-01"), ["2016-01-01"])
+  assert.equal(listSeparator("DD, MM YYYY"), "; ")
+})
+
+test("resolves presets in the active calendar", () => {
+  const range = (name, iso, calendar) => presetRange(name, parseIso(iso), calendar).map(toIso)
+  assert.deepEqual(range("last_7_days", "2024-03-03", "gregorian"), ["2024-02-26", "2024-03-03"])
+  assert.deepEqual(range("next_30_days", "2024-03-03", "gregorian"), ["2024-03-03", "2024-04-01"])
+  assert.deepEqual(range("last_month", "2024-03-31", "gregorian"), ["2024-02-01", "2024-02-29"])
+  assert.deepEqual(range("this_year", "2024-03-03", "gregorian"), ["2024-01-01", "2024-12-31"])
+  // Meskerem 2016 follows the six-day Pagume of leap year 2015.
+  assert.deepEqual(range("this_month", "2023-09-12", "ethiopian"), ["2023-09-12", "2023-10-11"])
+  assert.deepEqual(range("last_month", "2023-09-12", "ethiopian"), ["2023-09-06", "2023-09-11"])
+  assert.deepEqual(range("this_year", "2023-09-11", "ethiopian"), ["2022-09-11", "2023-09-11"])
+  assert.equal(presetRange("someday", parseIso("2024-01-01"), "gregorian"), null)
 })

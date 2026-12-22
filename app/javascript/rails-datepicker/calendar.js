@@ -30,7 +30,16 @@ const LABELS = {
     month: "Month", year: "Year", calendar: "Calendar", today: "Today", clear: "Clear", switchLanguage: "Switch to Amharic",
     ethiopian: "Ethiopian", gregorian: "Gregorian", invalid: "Enter a valid date",
     unavailable: "This date is unavailable", switchToEthiopian: "Switch to Ethiopian calendar",
-    switchToGregorian: "Switch to Gregorian calendar", today_marker: "today", unavailable_marker: "unavailable"
+    switchToGregorian: "Switch to Gregorian calendar", today_marker: "today", unavailable_marker: "unavailable",
+    choose_range: "Choose date range", choose_dates: "Choose dates", done: "Done", presets: "Quick ranges",
+    previous_years: "Previous years", next_years: "Next years", choose_month: "Choose month", choose_year: "Choose year",
+    time: "Time", hour: "Hour", minute: "Minute",
+    range_start_marker: "range start", range_end_marker: "range end",
+    incomplete: "Choose a start and an end date", choose_end: "Choose an end date",
+    day_count: "1 day", days_count: "%{count} days", date_count: "1 date", dates_count: "%{count} dates",
+    preset_today: "Today", preset_yesterday: "Yesterday", preset_last_7_days: "Last 7 days", preset_last_30_days: "Last 30 days",
+    preset_this_month: "This month", preset_last_month: "Last month", preset_next_month: "Next month", preset_this_year: "This year",
+    preset_next_7_days: "Next 7 days", preset_next_30_days: "Next 30 days"
   },
   am: {
     open_calendar: "ቀን መቁጠሪያ ክፈት", choose_date: "ቀን ይምረጡ",
@@ -38,7 +47,16 @@ const LABELS = {
     month: "ወር", year: "ዓመት", calendar: "የቀን መቁጠሪያ", today: "ዛሬ", clear: "አጽዳ", switchLanguage: "ወደ እንግሊዝኛ ቀይር",
     ethiopian: "የኢትዮጵያ", gregorian: "ጎርጎርዮሳዊ", invalid: "ትክክለኛ ቀን ያስገቡ",
     unavailable: "ይህ ቀን አይገኝም", switchToEthiopian: "ወደ ኢትዮጵያ የቀን መቁጠሪያ ቀይር",
-    switchToGregorian: "ወደ ጎርጎርዮሳዊ የቀን መቁጠሪያ ቀይር", today_marker: "ዛሬ", unavailable_marker: "አይገኝም"
+    switchToGregorian: "ወደ ጎርጎርዮሳዊ የቀን መቁጠሪያ ቀይር", today_marker: "ዛሬ", unavailable_marker: "አይገኝም",
+    choose_range: "የቀን ክልል ይምረጡ", choose_dates: "ቀናት ይምረጡ", done: "ጨርስ", presets: "ፈጣን ምርጫዎች",
+    previous_years: "ያለፉ ዓመታት", next_years: "ቀጣይ ዓመታት", choose_month: "ወር ይምረጡ", choose_year: "ዓመት ይምረጡ",
+    time: "ሰዓት", hour: "ሰዓት", minute: "ደቂቃ",
+    range_start_marker: "መጀመሪያ", range_end_marker: "መጨረሻ",
+    incomplete: "የመጀመሪያና የመጨረሻ ቀን ይምረጡ", choose_end: "የመጨረሻ ቀን ይምረጡ",
+    day_count: "1 ቀን", days_count: "%{count} ቀናት", date_count: "1 ቀን", dates_count: "%{count} ቀናት",
+    preset_today: "ዛሬ", preset_yesterday: "ትናንት", preset_last_7_days: "ያለፉት 7 ቀናት", preset_last_30_days: "ያለፉት 30 ቀናት",
+    preset_this_month: "ይህ ወር", preset_last_month: "ያለፈው ወር", preset_next_month: "ቀጣይ ወር", preset_this_year: "ይህ ዓመት",
+    preset_next_7_days: "ቀጣይ 7 ቀናት", preset_next_30_days: "ቀጣይ 30 ቀናት"
   }
 }
 
@@ -49,6 +67,13 @@ export function labels(locale = "en") {
 export function monthName(month, calendar, locale = "en") {
   const names = MONTHS[calendar][locale] || MONTHS[calendar].en
   return names[month - 1]
+}
+
+// Day periods of the Ethiopian 12-hour clock, in order from midnight. Each lasts
+// six hours, so 07:00 is "1:00 morning" and 19:00 is "1:00 evening".
+export const DAY_PERIODS = {
+  en: ["night", "morning", "afternoon", "evening"],
+  am: ["ሌሊት", "ጠዋት", "ከሰዓት", "ማታ"]
 }
 
 // "Tuesday, Meskerem 15, 2017" / "ማክሰኞ፣ መስከረም 15 ቀን 2017"
@@ -203,6 +228,99 @@ export function formatDate(value, format, calendar, useEthiopicNumerals = false)
     .replace("MM", String(month).padStart(2, "0"))
     .replace("DD", String(day).padStart(2, "0"))
   return useEthiopicNumerals ? result.replace(/\d+/g, number => encodeEthiopicInteger(Number(number))) : result
+}
+
+// Time of day. Values are always 24-hour "HH:MM"; `format` only affects display.
+
+export function validTime(value) {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || ""))
+}
+
+// { hour: "2", suffix: "PM" } for the parts of the label around the minutes.
+export function hourLabel(hour, format, locale = "en") {
+  if (format === "ethiopian") {
+    const periods = DAY_PERIODS[locale] || DAY_PERIODS.en
+    return { hour: String((hour + 6) % 12 || 12), suffix: periods[Math.floor(hour / 6)] }
+  }
+  if (format === "h12") return { hour: String(hour % 12 || 12), suffix: hour < 12 ? "AM" : "PM" }
+  return { hour: String(hour).padStart(2, "0"), suffix: "" }
+}
+
+export function formatTime(value, format = "h24", locale = "en") {
+  if (!validTime(value)) throw new RangeError("Time must use HH:MM")
+  const [hour, minute] = value.split(":")
+  const label = hourLabel(Number(hour), format, locale)
+  return `${label.hour}:${minute}${label.suffix ? ` ${label.suffix}` : ""}`
+}
+
+export function parseTime(value, format = "h24") {
+  const match = /^(\d{1,2}):(\d{2})(?:\s*([^\s\d]+))?$/.exec(String(value || "").trim())
+  if (!match) throw new RangeError("Invalid time")
+  const [, hourText, minute, suffix] = match
+  const wanted = Number(hourText)
+  for (let hour = 0; hour < 24; hour += 1) {
+    const matches = Object.keys(DAY_PERIODS).some(locale => {
+      const label = hourLabel(hour, format, locale)
+      return Number(label.hour) === wanted && label.suffix.toLowerCase() === (suffix || "").toLowerCase()
+    })
+    const result = `${String(hour).padStart(2, "0")}:${minute}`
+    if (matches && validTime(result)) return result
+  }
+  throw new RangeError("Invalid time")
+}
+
+// Splits "2016-01-01 2:30 PM" into its date and time text; time is "" when absent.
+export function splitDateTime(value) {
+  const match = /^(.*?)(?:\s+(\d{1,2}:\d{2}(?:\s*[^\s\d]+)?))?$/.exec(String(value || "").trim())
+  return { date: match[1], time: match[2] || "" }
+}
+
+// Ranges and lists
+
+// Separator between the dates of a multiple-date field.
+export function listSeparator(format) {
+  return String(format).includes(",") ? "; " : ", "
+}
+
+export function splitRange(value) {
+  const text = String(value || "").trim()
+  for (const separator of [/\s*[–—]\s*/, /\s+-\s+/]) {
+    const parts = text.split(separator)
+    if (parts.length === 2) return parts
+  }
+  return [text]
+}
+
+// Resolves a named preset to [start, end]. Months and years follow `calendar`,
+// so "this_month" is the Ethiopian month while the Ethiopian calendar is shown.
+export function presetRange(name, today, calendar) {
+  const parts = calendarParts(today, calendar)
+  const month = amount => {
+    const target = shiftMonth({ ...parts, day: 1 }, amount, calendar)
+    return [
+      partsToGregorian({ ...target, day: 1 }, calendar),
+      partsToGregorian({ ...target, day: monthLength(target.year, target.month, calendar) }, calendar)
+    ]
+  }
+  switch (name) {
+    case "today": return [today, today]
+    case "yesterday": return [addDays(today, -1), addDays(today, -1)]
+    case "last_7_days": return [addDays(today, -6), today]
+    case "last_30_days": return [addDays(today, -29), today]
+    case "next_7_days": return [today, addDays(today, 6)]
+    case "next_30_days": return [today, addDays(today, 29)]
+    case "this_month": return month(0)
+    case "last_month": return month(-1)
+    case "next_month": return month(1)
+    case "this_year": {
+      const lastMonth = calendar === "ethiopian" ? 13 : 12
+      return [
+        partsToGregorian({ year: parts.year, month: 1, day: 1 }, calendar),
+        partsToGregorian({ year: parts.year, month: lastMonth, day: monthLength(parts.year, lastMonth, calendar) }, calendar)
+      ]
+    }
+    default: return null
+  }
 }
 
 export function encodeEthiopicInteger(number) {

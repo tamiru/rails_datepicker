@@ -1,0 +1,23 @@
+<%= form_with model: @student do |form| %>
+  <%= form.hidden_field :name, value: "Test Student" %>
+
+  <%= form.label :starts_on, "Period" %>
+  <%= form.datepicker_range_field :starts_on, :ends_on,
+    calendar: :gregorian,
+    locale: :en,
+    disabled_dates: [Date.new(2023, 9, 26)],
+    presets: [:today, :last_7_days, :this_month, { "First term" => Date.new(2023, 9, 12)..Date.new(2023, 9, 22) }] %>
+
+  <%= form.label :appointment_at %>
+  <%= form.datepicker_field :appointment_at,
+    calendar: :ethiopian,
+    locale: :en,
+    time: true,
+    time_format: :ethiopian,
+    time_step: 15 %>
+
+  <%= form.label :session_dates %>
+  <%= form.datepicker_field :session_dates, calendar: :gregorian, locale: :en, multiple: true %>
+
+  <%= form.submit %>
+<% end %>

@@ -75,7 +75,7 @@ class FormHelperTest < ActionView::TestCase
     assert controls.all? { |control| control.key?("disabled") }
   end
 
-  test "renders navigation targets, a live region, and accessible weekday headers" do
+  test "renders navigation targets, a live region, and the calendar view" do
     html = rails_datepicker_field(:student, :birth_date, object: Student.new)
     fragment = Nokogiri::HTML.fragment(html)
 
@@ -83,7 +83,8 @@ class FormHelperTest < ActionView::TestCase
     assert fragment.at_css(".rdp__nav[data-rails-datepicker-target='nextButton']")
     assert fragment.at_css("[data-rails-datepicker-target='todayButton']")
     assert_equal "polite", fragment.at_css("[data-rails-datepicker-target='status']")["aria-live"]
-    assert_equal "true", fragment.at_css(".rdp__weekdays")["aria-hidden"]
+    assert fragment.at_css("[data-rails-datepicker-target='titles']")
+    assert fragment.at_css("[data-rails-datepicker-target='view']")
     assert_includes fragment.at_css(".rdp")["data-action"], "focusout->rails-datepicker#focusOut"
     assert_includes fragment.at_css(".rdp__input")["data-action"], "click->rails-datepicker#inputClick"
   end
@@ -119,5 +120,71 @@ class FormHelperTest < ActionView::TestCase
     assert_equal "false", overridden.at_css(".rdp")["data-rails-datepicker-dual-dates-value"]
   ensure
     RailsDatepicker.configuration.dual_dates = false
+  end
+
+  test "range field submits both attributes from one visible input" do
+    student = Student.new(starts_on: Date.new(2023, 9, 14), ends_on: Date.new(2023, 9, 20))
+    student.errors.add(:ends_on, "is too late")
+    fragment = Nokogiri::HTML.fragment(rails_datepicker_range_field(:student, :starts_on, :ends_on, object: student, calendar: :gregorian))
+    canonical = fragment.css("input[type='hidden']")
+
+    assert_equal %w[student[starts_on] student[ends_on]], canonical.map { |input| input["name"] }
+    assert_equal %w[2023-09-14 2023-09-20], canonical.map { |input| input["value"] }
+    assert_equal "2023-09-14 – 2023-09-20", fragment.at_css("input.rdp__input")["value"]
+    assert_equal "range", fragment.at_css(".rdp")["data-rails-datepicker-mode-value"]
+    assert_equal "2", fragment.at_css(".rdp")["data-rails-datepicker-months-value"]
+    assert_equal "is too late", fragment.at_css(".rdp__error").text
+    assert_empty fragment.css(".rdp__preset")
+  end
+
+  test "range presets accept names and custom ranges" do
+    html = rails_datepicker_range_field(:student, :starts_on, :ends_on, object: Student.new, locale: :en,
+      presets: [:last_7_days, { "Term <1>" => Date.new(2024, 1, 1)...Date.new(2024, 2, 1) }])
+    named, custom = Nokogiri::HTML.fragment(html).css(".rdp__preset")
+
+    assert_equal ["Last 7 days", "last_7_days"], [named.text, named["data-preset"]]
+    assert_equal ["Term <1>", "2024-01-01", "2024-01-31"], [custom.text, custom["data-start"], custom["data-end"]]
+
+    defaults = Nokogiri::HTML.fragment(rails_datepicker_range_field(:student, :starts_on, :ends_on, object: Student.new, presets: true))
+    assert_equal RailsDatepicker::FormHelper::DEFAULT_PRESETS.map(&:to_s), defaults.css(".rdp__preset").map { |button| button["data-preset"] }
+  end
+
+  test "multiple field submits a sorted array with a blank entry" do
+    student = Student.new(session_dates: %w[2023-09-15 2023-09-12])
+    fragment = Nokogiri::HTML.fragment(rails_datepicker_field(:student, :session_dates, object: student, multiple: true, calendar: :gregorian))
+    canonical = fragment.css("input[type='hidden']")
+
+    assert_equal ["student[session_dates][]"], canonical.map { |input| input["name"] }.uniq
+    assert_equal ["", "2023-09-12", "2023-09-15"], canonical.map { |input| input["value"].to_s }
+    assert_equal "2023-09-12, 2023-09-15", fragment.at_css("input.rdp__input")["value"]
+  end
+
+  test "time field keeps the value's own zone and formats the configured clock" do
+    student = Student.new(appointment_at: Time.utc(2023, 9, 12, 14, 37))
+    render = lambda do |object = student, **options|
+      Nokogiri::HTML.fragment(rails_datepicker_field(:student, :appointment_at, object: object, time: true, locale: :en, **options))
+    end
+
+    assert_equal "2023-09-12T14:37", render.call.at_css("input[type='hidden']")["value"]
+    assert_equal "2016-01-01 14:37", render.call.at_css("input.rdp__input")["value"]
+    assert_equal "2016-01-01 2:37 PM", render.call(time_format: :h12).at_css("input.rdp__input")["value"]
+    assert_equal "2016-01-01 8:37 afternoon", render.call(time_format: :ethiopian).at_css("input.rdp__input")["value"]
+    assert_equal "2023-09-12T09:00", render.call(value: Date.new(2023, 9, 12), default_time: "09:00").at_css("input[type='hidden']")["value"]
+    Time.use_zone("Africa/Addis_Ababa") do
+      zoned = Student.new(appointment_at: "2023-09-12T01:30")
+      assert_equal "2023-09-12T01:30", render.call(zoned).at_css("input[type='hidden']")["value"]
+    end
+  end
+
+  test "rejects option combinations that cannot work" do
+    [
+      -> { rails_datepicker_field(:student, :birth_date, object: Student.new, time: true, multiple: true) },
+      -> { rails_datepicker_field(:student, :birth_date, object: Student.new, presets: true) },
+      -> { rails_datepicker_field(:student, :birth_date, object: Student.new, time: true, time_step: 7) },
+      -> { rails_datepicker_field(:student, :birth_date, object: Student.new, time: true, default_time: "9am") },
+      -> { rails_datepicker_range_field(:student, :starts_on, :ends_on, object: Student.new, time: true) },
+      -> { rails_datepicker_range_field(:student, :starts_on, :ends_on, object: Student.new, months: 3) },
+      -> { rails_datepicker_range_field(:student, :starts_on, :ends_on, object: Student.new, presets: [:someday]) }
+    ].each { |field| assert_raises(ArgumentError, &field) }
   end
 end

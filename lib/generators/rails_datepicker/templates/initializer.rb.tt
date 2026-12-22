@@ -11,4 +11,6 @@ RailsDatepicker.configure do |config|
   # Tie the language to the calendar: Ethiopian in Amharic, Gregorian in English.
   # The calendar switch shows flags and the separate language switch is hidden.
   config.locale_follows_calendar = false
+  # Clock used by fields with `time: true`: :h24, :h12, or :ethiopian.
+  config.time_format = :h24
 end

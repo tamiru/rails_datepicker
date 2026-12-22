@@ -19,4 +19,16 @@ class FormSubmissionTest < ActionDispatch::IntegrationTest
     assert_select "input[type='hidden'][name='student[birth_date]'][value='2023-09-12']", count: 4
     assert_select "input.rdp__input:not([name])", count: 4
   end
+
+  test "submits ranges, date times, and multiple dates into their columns" do
+    post students_path, params: { student: {
+      name: "Mimi", birth_date: "2023-09-12", starts_on: "2023-09-14", ends_on: "2023-09-20",
+      appointment_at: "2023-09-12T14:37", session_dates: ["", "2023-09-12", "2023-09-15"]
+    } }
+
+    student = Student.last
+    assert_equal [Date.new(2023, 9, 14), Date.new(2023, 9, 20)], [student.starts_on, student.ends_on]
+    assert_equal Time.zone.local(2023, 9, 12, 14, 37), student.appointment_at
+    assert_equal %w[2023-09-12 2023-09-15], student.session_dates
+  end
 end
