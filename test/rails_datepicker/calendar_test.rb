@@ -54,4 +54,13 @@ class RailsDatepickerCalendarTest < Minitest::Test
   def test_ethiopic_numeral_formatting
     assert_equal "፳፻፲፮-፲፫-፮", Calendar.to_ethiopic_numerals("2016-13-06")
   end
+
+  def test_formats_24_hour_12_hour_and_ethiopian_clocks
+    calendar = RailsDatepicker::Calendar
+    assert_equal "19:05", calendar.format_time("19:05")
+    assert_equal ["12:00 AM", "12:00 PM"], [calendar.format_time("00:00", :h12), calendar.format_time("12:00", :h12)]
+    assert_equal "1:00 morning", calendar.format_time("07:00", :ethiopian)
+    assert_equal "6:30 ሌሊት", calendar.format_time("00:30", :ethiopian, locale: :am)
+    assert_raises(calendar::InvalidDate) { calendar.format_time("24:00") }
+  end
 end

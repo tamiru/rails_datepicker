@@ -6,9 +6,10 @@ module RailsDatepicker
     LOCALES = %i[am en].freeze
     THEMES = %i[auto light dark].freeze
     WEEK_STARTS = %i[sunday monday].freeze
+    TIME_FORMATS = %i[h24 h12 ethiopian].freeze
 
     attr_reader :default_calendar, :default_locale, :date_format, :theme, :week_start, :dual_dates,
-      :locale_follows_calendar
+      :locale_follows_calendar, :time_format
 
     def initialize
       @default_calendar = :ethiopian
@@ -18,6 +19,7 @@ module RailsDatepicker
       @week_start = :sunday
       @dual_dates = false
       @locale_follows_calendar = false
+      @time_format = :h24
     end
 
     def dual_dates=(value)
@@ -44,6 +46,10 @@ module RailsDatepicker
 
     def week_start=(value)
       @week_start = validate!(:week_start, value, WEEK_STARTS)
+    end
+
+    def time_format=(value)
+      @time_format = validate!(:time_format, value, TIME_FORMATS)
     end
 
     def date_format=(value)
